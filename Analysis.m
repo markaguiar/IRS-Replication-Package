@@ -210,6 +210,8 @@ YC_hat(:,:,2) = (1-repmat(alpha_c(:,2)',T,1)).*reshape(Cii_hat(:,4,:),T,N)+repma
 
 
 %% LAGRANGE MULTIPLIERS AND WEDGES
+vals = squeeze(D(T0,:,10))';           % 1 x N vector of values at T0
+excl_avg = (wty*vals - wty.*vals) ./ (1 - wty)';   % N x 1 vector: average excluding each country
 Delta_hat = reshape((Cii_hat(:,1,:).*Cii_hat(:,4,:)./Cii_hat(:,2,:)./Cii_hat(:,3,:)).^(1/theta),T,N); %delta wedge (relative to base year)
 LM = NaN(T,N,4); 
 MRT = NaN(T,N); 
