@@ -1,14 +1,14 @@
-tic 
+ 
 clear
 close all
-set(0,'defaultFigureVisible','on')
+%set(0,'defaultFigureVisible','on')
 set(0,'defaultTextInterpreter','latex')
 set(0,'defaultAxesTickLabelInterpreter','latex');  
 set(0,'defaultLegendInterpreter','latex');
 
 
 %% INPUTS
- prefix   = './FIGURES/'; %names of all figures
+ prefix   = './Figures/'; %names of all figures
 
 load('Variables'); %import saved variables
  cset = {'USA','GBR','CHE','AUS','JPN','MEX','CHN','RUS','ZAF'}; %select countries for illustration
@@ -26,7 +26,7 @@ LD_Lambda = log(Lambda_hat(end,:) ./ Lambda_hat(1,:));
 LD_Delta = log(Delta_hat(end,:) ./ Delta_hat(1,:));
 LD_Psi = log(Psi_hat(end,:) ./ Psi_hat(1,:));
 LD_CCstar = 1/sigma*log(MRS_hat(end,:) ./ MRS_hat(1,:));
-LD_MRS = log(MRS_hat(end,:) ./ MRS_hat(1,:));
+%LD_MRS = log(MRS_hat(end,:) ./ MRS_hat(1,:));
 
 % Compute mean absolute values
 mean_LD_MRT = mean(abs(LD_MRT));
@@ -53,20 +53,21 @@ std_FD_Psi = std(FD_Psi,1,1);
 std_FD_CCstar = std(FD_CCstar,1,1);
 
 %Correlation with Q
-X=FD_CCstar;
-Y=diff(log(Q_hat(:,:,2)));
-rho_CCstar_Q = arrayfun(@(i) corr(X(:,i), Y(:,i)), 1:size(X,2));
+X1=FD_CCstar;
+X2=FD_Q;
+rho_CCstar_Q = arrayfun(@(i) corr(X1(:,i), X2(:,i)), 1:size(X1,2));
 
 %Correlation with Qtilde
-Y=FD_MRT;
-rho_CCstar_MRT = arrayfun(@(i) corr(X(:,i), Y(:,i)), 1:size(X,2));
+X2=FD_MRT;
+rho_CCstar_MRT = arrayfun(@(i) corr(X1(:,i), X2(:,i)), 1:size(X1,2));
 
 
 
 % Create summary table
-Variable = {'MRT'; 'Q'; 'Lambda'; 'Delta'; 'Psi'; 'C/Cstar'};
-MeanAbs_LD = [mean_LD_MRT; mean_LD_Q; mean_LD_Lambda; mean_LD_Delta; mean_LD_Psi; mean_LD_CCstar];
-FD_mat = [std_FD_MRT(:), std_FD_Q(:), std_FD_Lambda(:), std_FD_Delta(:), std_FD_Psi(:), std_FD_CCstar(:)];
+Variable = { 'C/Cstar'; 'Q'; 'MRT'; 'Psi'; 'Lambda'; 'Delta'};
+    %'MRT'; 'Q'; 'Lambda'; 'Delta'; 'Psi';};
+MeanAbs_LD = [mean_LD_CCstar; mean_LD_Q; mean_LD_MRT; mean_LD_Psi; mean_LD_Lambda; mean_LD_Delta];
+FD_mat = [std_FD_CCstar(:), std_FD_Q(:), std_FD_MRT(:), std_FD_Psi(:), std_FD_Lambda(:), std_FD_Delta(:)];
 Std_means = mean(FD_mat)';  % mean of each column
 
 
@@ -85,7 +86,7 @@ disp(std(delta-1,1,1));
 
 %% Scatter Plots
 
-%Figure 2(a)
+%Figure 3(a)
 figure 
 scatter(LD_Q,LD_MRT,2000*max(wty(1:N),0.01),'filled')
 hold on
@@ -93,10 +94,10 @@ line([-1 1],[-1 1],'Color','k')
 xlabel('$\log(\mathcal{Q}_T/\mathcal{Q}_1)$','FontSize',20,'Interpreter','Latex')
 ylabel('$\log(\tilde \mathcal{Q}_T/\tilde \mathcal{Q}_1)$','FontSize',20,'Interpreter','Latex')
 set(gca,'FontSize',20)
-exportgraphics(gcf, fullfile([prefix 'Figure2a.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure3a.pdf']));
 
 
-%Figure 2(b)
+%Figure 3(b)
 figure 
 scatter(std_FD_Q,std_FD_MRT,2000*max(wty(1:N),0.01),'filled')
 hold on
@@ -106,9 +107,48 @@ ylim([0 0.122])
 xlabel('std$(\Delta \log \mathcal{Q})$','FontSize',20,'Interpreter','Latex')
 ylabel('std$(\Delta \log \tilde \mathcal{Q})$','FontSize',20,'Interpreter','Latex')
 set(gca,'FontSize',20)
-exportgraphics(gcf, fullfile([prefix 'Figure2b.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure3b.pdf']));
 
-%Figure 3(a)
+%Figure 4(a)
+%Correlation with Qtilde
+xl = [0 5]; %horizontal axis range (log thousands)
+figure
+scatter(log(Ypc),rho_CCstar_MRT,2000*max(wty(1:N),0.01),'filled')
+hold on
+b = lscov([ones(N,1) log(Ypc')],rho_CCstar_MRT',wty(1:N)); %fitted line, weighted by GDP (marker sizes)
+plot(xl,b(1)+b(2)*xl,'k','LineWidth',1.5)
+xlim(xl)
+ylim([-1 1])
+xlabel('Log PPP GDP per capita','FontSize',20,'Interpreter','Latex')
+ylabel('corr$(\Delta \log\left(C/C^\ast\right),\Delta \log \tilde\mathcal{Q})$','FontSize',20,'Interpreter','Latex')
+set(gca,'FontSize',20)
+exportgraphics(gcf, fullfile([prefix 'Figure4a.pdf']));
+
+%Figure 4(b)
+%Correlation with Q
+figure
+scatter(log(Ypc),rho_CCstar_Q,2000*max(wty(1:N),0.01),'filled')
+hold on
+b = lscov([ones(N,1) log(Ypc')],rho_CCstar_Q',wty(1:N)); %fitted line, weighted by GDP (marker sizes)
+plot(xl,b(1)+b(2)*xl,'k','LineWidth',1.5)
+xlim(xl)
+ylim([-1 1])
+xlabel('Log PPP GDP per capita','FontSize',20,'Interpreter','Latex')
+ylabel('corr$\left(\Delta \log\left(C/C^\ast\right),\Delta \log \mathcal{Q}\right)$','FontSize',20,'Interpreter','Latex')
+set(gca,'FontSize',20)
+exportgraphics(gcf, fullfile([prefix 'Figure4b.pdf']));
+
+
+%% Summary: correlation of each measure with log income per capita
+%disp(['corr(log Ypc, rho_Q)   = ' num2str(corr(log(Ypc'),rho_CCstar_Q'),3)])
+%disp(['corr(log Ypc, rho_MRT) = ' num2str(corr(log(Ypc'),rho_CCstar_MRT'),3)])
+Xd = [ones(N,1) log(Ypc')];
+b_Q = [Xd\rho_CCstar_Q' lscov(Xd,rho_CCstar_Q',wty(1:N))];
+b_MRT = [Xd\rho_CCstar_MRT' lscov(Xd,rho_CCstar_MRT',wty(1:N))];
+disp(['slope rho_Q:   unweighted = ' num2str(b_Q(2,1),3) ', weighted = ' num2str(b_Q(2,2),3)])
+disp(['slope rho_MRT: unweighted = ' num2str(b_MRT(2,1),3) ', weighted = ' num2str(b_MRT(2,2),3)])
+
+%Figure 5(a)
 figure 
 scatter(LD_Psi,LD_Lambda,2000*max(wty(1:N),0.01),'filled')
 hold on
@@ -118,9 +158,9 @@ ylim([-1.7 2.6])
 xlabel('$\log\left(\frac{1+\psi_T}{1+\psi_1}\right)$','FontSize',20,'Interpreter','Latex')
 ylabel('$\log\left(\frac{1+\lambda_T}{1+\lambda_1}\right)$','FontSize',20,'Interpreter','Latex')
 set(gca,'FontSize',20)
-exportgraphics(gcf, fullfile([prefix 'Figure3a.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure5a.pdf']));
 
-%Figure 3(b)
+%Figure 5(b)
 figure 
 scatter(std_FD_Psi,std_FD_Lambda,2000*max(wty(1:N),0.01),'filled')
 hold on
@@ -130,13 +170,13 @@ ylim([0 0.4])
 xlabel('std$\left(\Delta \log\left(1+\psi\right)\right)$','FontSize',20,'Interpreter','Latex')
 ylabel('std$\left(\Delta \log\left(1+\lambda\right)\right)$','FontSize',20,'Interpreter','Latex')
 set(gca,'FontSize',20)
-exportgraphics(gcf, fullfile([prefix 'Figure3b.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure5b.pdf']));
 
 
 
 %% Correlation Scatter 
 
-%Figure 4(b)
+%Figure 6(b)
 figure 
 scatter(rho_CCstar_Q,rho_CCstar_MRT,2000*max(wty(1:N),0.01),'filled')
 hold on
@@ -146,17 +186,17 @@ ylim([-1 1])
 xlabel('corr$\left(\Delta \log\left(C/C^\ast\right),\Delta \log \mathcal{Q}\right)$','FontSize',20,'Interpreter','Latex')
 ylabel('corr$(\Delta \log\left(C/C^\ast\right),\Delta \log \tilde\mathcal{Q})$','FontSize',20,'Interpreter','Latex')
 set(gca,'FontSize',20)
-exportgraphics(gcf, fullfile([prefix 'Figure4b.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure6b.pdf']));
 
 
 
 %% Histogram
 
-%Figure 4(a)
+%Figure 6(a)
 figure 
-h1 = histogram(Moments(:,3), 'Binedges',[-1 -0.75 -0.5 -0.25 0 0.25 0.5 0.75 1],'FaceColor', [0 0 1], 'FaceAlpha', 0.6,'Normalization','probability');
+h1 = histogram(Moments(:,3), 'Binedges',[-1 -0.75 -0.5 -0.25 0 0.25 0.5 0.75 1],'FaceColor', '#0072BD', 'FaceAlpha', 0.6,'Normalization','probability');
 hold on;
-h2 = histogram(Moments(:,4), 'Binedges',[-1 -0.75 -0.5 -0.25 0 0.25 0.5 0.75 1],'FaceColor', [1 0 0], 'FaceAlpha', .6,'Normalization','probability');
+h2 = histogram(Moments(:,4), 'Binedges',[-1 -0.75 -0.5 -0.25 0 0.25 0.5 0.75 1],'FaceColor', '#D95319', 'FaceAlpha', .6,'Normalization','probability');
 
 
 
@@ -165,21 +205,21 @@ legend('boxoff')
 yl = ylim; 
 ylim([yl(1) 1.05*yl(2)]);
 set(gca,'YTick',[],'FontSize',20)
-exportgraphics(gcf, fullfile([prefix 'Figure4a.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure6a.pdf']));
 
 %% Correlations
 disp(mean([rho_CCstar_Q(:),rho_CCstar_MRT(:)]))
 
 %% Time Series of Wedges
-%Figure 5(a)
+%Figure 7(a)
 figure
 for ii = 1:9
     i = I(ii);
     subplot(3,3,ii)
-    h1 = plot(time,Psi_hat(:,i),'Linewidth',1);
+     h1 = plot(time,log(Psi_hat(:,i)),'LineWidth',1);
     hold on
-    h2 = plot(time,Lambda_hat(:,i),'--','Linewidth',1);
-    h3 = plot(time,Delta_hat(:,i),'.-','Linewidth',1);
+    h2 = plot(time,log(Lambda_hat(:,i)),'--','LineWidth',1);
+    h3 = plot(time,log(Delta_hat(:,i)),'.-','LineWidth',1);
     title(ID(i))
     set(gca,'FontSize',15)
 end
@@ -188,9 +228,9 @@ lg = legend(h,{'$\log(1+\psi)$','$\log(1+\lambda)$','$\log(1+\delta)$'},'Interpr
 legend('boxoff')
 pos = lg.Position;
 lg.Position = [0.3, 0, 0.6, pos(4)];
-exportgraphics(gcf, fullfile([prefix 'Figure5a.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure7a.pdf']));
 
-%Figure 5(b)
+%Figure 7(b)
 figure
 for ii = 1:9
     i = I(ii);
@@ -207,7 +247,7 @@ lg = legend(h,{'$\Delta \log(1+\psi)$','$\Delta \log(1+\lambda)$','$\Delta \log(
 legend('boxoff')
 pos = lg.Position;
 lg.Position = [0.3, 0, 0.6, pos(4)];
-exportgraphics(gcf, fullfile([prefix 'Figure5b.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure7b.pdf']));
 
 
 %% Welfare
@@ -226,7 +266,7 @@ SummaryTable = varfun(@(v) round(v,2), SummaryTable);
 disp("Zero lambda")
 disp(SummaryTable)
 
-%Figure 2 top panel column 2
+%Table 2 top panel column 2
 %Lambda -- linear trend
 x = Tau_SPP(:,2);
 SummaryTable = table( ...
@@ -269,7 +309,7 @@ disp("Linear Trend Psi")
 disp(SummaryTable)
 
 
-%Figure 6(a)
+%Figure 8(a)
 id = I;
 [WF_a,id_sorted] = sort(WF(id,1),'descend');
 Tau_a = Tau_SPP(id(id_sorted),1);
@@ -284,9 +324,9 @@ ylabel('$\Delta$ Permanent Consumption, \%','FontSize',20,'Interpreter','Latex')
 legend('$\psi$','$\lambda$','FontSize',20,'Interpreter','Latex')
 legend('boxoff')
 set(gca,'FontSize',15)
-exportgraphics(gcf, fullfile([prefix 'Figure6a.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure8a.pdf']));
 
-%Figure 6(b)
+%Figure 8(b)
 figure
 bar(bars,[WF_b Tau_b],1,'FaceColor','flat')
 yl = ylim; 
@@ -295,7 +335,7 @@ ylabel('$\Delta$ Permanent Consumption, \%','FontSize',20,'Interpreter','Latex')
 legend('$\psi$','$\lambda$','FontSize',20,'Interpreter','Latex')
 legend('boxoff')
 set(gca,'FontSize',15)
-exportgraphics(gcf, fullfile([prefix 'Figure6b.pdf']));
+exportgraphics(gcf, fullfile([prefix 'Figure8b.pdf']));
 
 
 
@@ -435,3 +475,22 @@ SummaryTable = table(Variable, Std_means,rho_means_Q, rho_means_psi);
 disp(SummaryTable);
 
 
+%% Figure 9
+figure
+for ii = 1:9
+    i = I(ii);
+    subplot(3,3,ii)
+    h1 = plot(time,P_HH_hat(:,i),'Linewidth',1.5);
+    hold on
+    h2 = plot(time,P_FH_hat(:,i,1),'Linewidth',1.5);
+    h3 = plot(time,P_FH_hat(:,i,2),'Linewidth',1.5);
+    h4 = plot(time,Q_hat(:,i,2),'k:','Linewidth',1.5);
+    title(ID(i))
+    set(gca,'FontSize',15)
+end
+h = [h1;h2;h3;h4]; 
+lg = legend(h,{'$\mathcal{E} P_H^*/P_H$','$P_F/P_H$','$P_F^*/P_H^*$','$\mathcal{Q}$'},'Interpreter','Latex','Orientation','Horizontal','Location','Southoutside','Fontsize',17);
+legend('boxoff')
+pos = lg.Position;
+lg.Position = [0.2, 0, 0.6, pos(4)];
+exportgraphics(gcf, fullfile([prefix 'Figure9.pdf']));

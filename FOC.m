@@ -32,5 +32,5 @@ function f = FOC(x, par)
     penalty = 1+10^9*((c_f_s<0)+(c_h_s<0)+(c_f<0)+(imag(lambda)~=0)); %penalty for negative values 
     
     % The final function
-    f = penalty*abs(lambda-l); %difference between true value of lambda and solution for a given CH
+    f = penalty*(lambda-l); %difference between true value of lambda and solution for a given CH
 end

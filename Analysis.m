@@ -1,6 +1,6 @@
 tic
 clear
-set(groot,'defaultAxesTickLabelInterpreter','latex');  
+%set(groot,'defaultAxesTickLabelInterpreter','latex');  
 
 
 
@@ -56,9 +56,9 @@ CON = GDP.*D(:,:,9)/100; %nominal consumption (in USD)
 IM = GDP.*D(:,:,6)/100; %nominal imports (in USD)
 EX = GDP.*D(:,:,7)/100; %nominal exports (in USD)
 
-id_world = find(contains(WDI.country,'WLD')==1); %world aggregates
-GDP_world = WDI.n_Y(id_world(per20)); %global GDP
-GDP_row = GDP_world-sum(GDP,2); %GDP RoW
+% id_world = find(contains(WDI.country,'WLD')==1); %world aggregates
+% GDP_world = WDI.n_Y(id_world(per20)); %global GDP
+% GDP_row = GDP_world-sum(GDP,2); %GDP RoW
 
 CPI = ones(T,N); %CPI relative to base year
 DEF = ones(T,N); %deflation relative to base year
@@ -73,22 +73,22 @@ end
 
 Y = GDP.*D(:,:,2)./DEF; %real GDP
 A = ABS.*D(:,:,2)./DEF; %real absorption (=C+I+G)
-C = D(:,:,8)./repmat(CPI(Year(per20)==2015,:),T,1); %real consumption in base-year units
+C = D(:,:,8)./repmat(CPI(Year(per20)==2015,:),T,1); %real consumption in base-year (2019) units
 Q = D(:,:,2).*repmat(CPI(:,id_US),1,N)./CPI; %RER against the dollar
-E = D(:,:,2); %NER against the dollar
+%E = D(:,:,2); %NER against the dollar
 P = D(:,:,1); %population size
 
 Y_hat = Y./repmat(Y(T0,:),T,1); %real output relative to base year
 C_hat = C./repmat(C(T0,:),T,1); %real consumption relative to base year
 A_hat = A./repmat(A(T0,:),T,1); %real absorption relative to base year
 Q_hat = Q./repmat(Q(T0,:),T,1); %RER against usd relative to base year
-E_hat = E./repmat(E(T0,:),T,1); %NER against usd relative to base year
+%E_hat = E./repmat(E(T0,:),T,1); %NER against usd relative to base year
 P_hat = P./repmat(P(T0,:),T,1); %population relative to base year
-
 
 
 %% BASE YEAR VALUES 
 YY = GDP./D(:,:,10); %PPP-adjusted GDP
+Ypc = YY(T0,:,1)./P(T0,:)/1000; %PPP-adjusted GDP per capita (thousands of current international dollars)
 AA = ABS; %real absorption
 CC = CON; %real consumption
 GAMMA = IM./ABS; %import shares
@@ -108,28 +108,28 @@ C0 = reshape(CC(T0,:,:),N,2); %base-year real consumption
 
 gamma = reshape(GAMMA(T0,:,:),N,2); %import shares
 alpha = reshape(ALPHA(T0,:,:),N,2); %export shares
-singularity = (1-alpha(:,1)).*(1-alpha(:,2)).*gamma(:,1).*gamma(:,2)./(alpha(:,1).*alpha(:,2).*(1-gamma(:,1)).*(1-gamma(:,2))); %check identification
+%singularity = (1-alpha(:,1)).*(1-alpha(:,2)).*gamma(:,1).*gamma(:,2)./(alpha(:,1).*alpha(:,2).*(1-gamma(:,1)).*(1-gamma(:,2))); %check identification
 alpha_c = alpha./(alpha+(1-alpha).*C0./A0.*flip(A0./C0,2)); %consumption export shares
 
 wty = Y0(:,1)/sum(Y0(:,1)); %country weights by real output
-wta = wty;
-wtc = wty;
+%wta = wty;
+%wtc = wty;
 
 
 
 
 %% ROW AGGREGATION
 Y_world_hat = Y_hat(:,:,1)*wty; %world output/absorption index
-A_world_hat = A_hat(:,:,1)*wta; %world absorption index
-C_world_hat = C_hat(:,:,1)*wtc; %world consumption index
+%A_world_hat = A_hat(:,:,1)*wty; %world absorption index
+C_world_hat = C_hat(:,:,1)*wty; %world consumption index
 for i = 1:N
     Y_hat(:,i,2) = (Y_world_hat-wty(i)*Y_hat(:,i,1))/(1-wty(i)); %RoW output index
-    A_hat(:,i,2) = (Y_world_hat-wta(i)*A_hat(:,i,1))/(1-wta(i)); %RoW absorption index
-    C_hat(:,i,2) = (C_world_hat-wtc(i)*C_hat(:,i,1))/(1-wtc(i)); %RoW consumption index
+    A_hat(:,i,2) = (Y_world_hat-wty(i)*A_hat(:,i,1))/(1-wty(i)); %RoW absorption index
+    C_hat(:,i,2) = (C_world_hat-wty(i)*C_hat(:,i,1))/(1-wty(i)); %RoW consumption index
     
     wty_ = wty([1:i-1 i+1:end])/sum(wty([1:i-1 i+1:end])); %weights excluding country i
     Q_hat(:,i,2) = Q_hat(:,i,1)./(Q_hat(:,[1:i-1 i+1:end],1)*wty_); %weighted RER index against RoW
-    E_hat(:,i,2) = E_hat(:,i,1)./(E_hat(:,[1:i-1 i+1:end],1)*wty_); %weighted NER index against RoW
+    %E_hat(:,i,2) = E_hat(:,i,1)./(E_hat(:,[1:i-1 i+1:end],1)*wty_); %weighted NER index against RoW
     P_hat(:,i,2) = (sum(P,2)-P(:,i))./repmat(sum(P(T0,:))-P(T0,i),T,1); %RoW population relative to base year
 
 end
@@ -153,12 +153,12 @@ for i = 1:N
 end
 EPS(imag(EPS)~=0) = NaN;
 EPS_ind = sum((EPS>0),3).*sum((EPS<0),3)>0;
-sol = sum(EPS_ind,'all')/T/N;
+%sol = sum(EPS_ind,'all')/T/N;
 
 Sample = ones(N,1); %select countries
 Sample(sum(EPS_ind,1)<T) = 0; %exclude countries w/ no solution in some periods
-sum(Sample) %# of countries in sample
-sum(Sample.*wty) %share of total GDP in sample
+%sum(Sample) %# of countries in sample
+%sum(Sample.*wty) %share of total GDP in sample
 
 
 
@@ -210,8 +210,6 @@ YC_hat(:,:,2) = (1-repmat(alpha_c(:,2)',T,1)).*reshape(Cii_hat(:,4,:),T,N)+repma
 
 
 %% LAGRANGE MULTIPLIERS AND WEDGES
-vals = squeeze(D(T0,:,10))';           % 1 x N vector of values at T0
-excl_avg = (wty*vals - wty.*vals) ./ (1 - wty)';   % N x 1 vector: average excluding each country
 Delta_hat = reshape((Cii_hat(:,1,:).*Cii_hat(:,4,:)./Cii_hat(:,2,:)./Cii_hat(:,3,:)).^(1/theta),T,N); %delta wedge (relative to base year)
 LM = NaN(T,N,4); 
 MRT = NaN(T,N); 
@@ -227,7 +225,7 @@ for t = 1:T
     end
 end
 Eta = LM(:,:,4); %eta
-Eta_hat = Eta./repmat(Eta(T0,:),T,1); %eta index
+%Eta_hat = Eta./repmat(Eta(T0,:),T,1); %eta index
 Lambda = LM(:,:,1); %lambda
 Lambda_hat = Lambda./repmat(Lambda(T0,:),T,1); %lambda index 
 MRT_hat = MRT./repmat(MRT(T0,:),T,1); %planner's MRT index
@@ -253,7 +251,7 @@ dMRT = diff(log(MRT_hat),1); %log-changes in MRT
 dDelta = diff(log(Delta_hat),1); %log-changes in Delta
 dEta = diff(Eta,1); %changes in Eta
 
-dQ_cor = corr(dQ); %correlation GDP-weighted exchange rates
+%dQ_cor = corr(dQ); %correlation GDP-weighted exchange rates
 Moments = NaN(N,27); 
 for i = 1:N
     if Sample(i)==1 %require at least 10 non-missing observations per country
@@ -284,27 +282,27 @@ for i = 1:N
     end
 end
 
-Moments_ = [Moments; mean(Moments,1,'omitnan'); median(Moments,1,'omitnan')]; 
-names = {'cor(Q1,Q2)','std(Q1)/std(Q2)','cor(MRS,Q)','cor(MRS,MRT)','cor(Q,MRT)','std(MRT)','std(Psi)','std(Lambda)','std(Q)','std(MRS)','cor(Delta,Eta)','std(Delta)','cor(Q,Delta)','cor(Psi,Lambda)','std(Q)/std(MRT)','std(Psi_hat)','std(Lambda_hat)','cor(C,YC)','cor(MRT,C-YC)','std(C/C*)','abs(Q)','abs(Psi)','abs(Lambda)','abs(MRS)','abs(MRT)','abs(Delta)','abs(C/C*)'};
-ID_ = ID;
-ID_(N+1:N+2) = {'mean';'median'}; 
-Moments_table = table(Moments_(:,1),'RowNames',ID_,'VariableNames',names(1)); %table with moments
-for j = 2:size(Moments,2)
-    Moments_table = addvars(Moments_table,Moments_(:,j),'NewVariableNames',names(j)); 
-end
-
-Trends = reshape(mean([dLambda dC(:,:,1)-dC(:,:,2) dYC(:,:,1)-dYC(:,:,2) dQ],1,"omitnan"),N,[]); %trends
-Trends_cor = corr(Trends); %cross-country correlations in trends
-Trends_cor_table = table(Trends_cor(:,1),Trends_cor(:,2),Trends_cor(:,3),Trends_cor(:,4),'RowNames',{'dL','dC','dYC','dQ'},'VariableNames',{'dL','dC','dYC','dQ'}); %convert into table
+% Moments_ = [Moments; mean(Moments,1,'omitnan'); median(Moments,1,'omitnan')]; 
+% names = {'cor(Q1,Q2)','std(Q1)/std(Q2)','cor(MRS,Q)','cor(MRS,MRT)','cor(Q,MRT)','std(MRT)','std(Psi)','std(Lambda)','std(Q)','std(MRS)','cor(Delta,Eta)','std(Delta)','cor(Q,Delta)','cor(Psi,Lambda)','std(Q)/std(MRT)','std(Psi_hat)','std(Lambda_hat)','cor(C,YC)','cor(MRT,C-YC)','std(C/C*)','abs(Q)','abs(Psi)','abs(Lambda)','abs(MRS)','abs(MRT)','abs(Delta)','abs(C/C*)'};
+% ID_ = ID;
+% ID_(N+1:N+2) = {'mean';'median'}; 
+% Moments_table = table(Moments_(:,1),'RowNames',ID_,'VariableNames',names(1)); %table with moments
+% for j = 2:size(Moments,2)
+%     Moments_table = addvars(Moments_table,Moments_(:,j),'NewVariableNames',names(j)); 
+% end
+% 
+% Trends = reshape(mean([dLambda dC(:,:,1)-dC(:,:,2) dYC(:,:,1)-dYC(:,:,2) dQ],1,"omitnan"),N,[]); %trends
+% Trends_cor = corr(Trends); %cross-country correlations in trends
+% Trends_cor_table = table(Trends_cor(:,1),Trends_cor(:,2),Trends_cor(:,3),Trends_cor(:,4),'RowNames',{'dL','dC','dYC','dQ'},'VariableNames',{'dL','dC','dYC','dQ'}); %convert into table
 
 
 %% WELFARE
 Delta_hat_c(:,:,1:2) = repmat(Delta_hat,1,1,2); %counterfactual path of delta: as in data
-Delta_hat_c(:,:,3) = 1; %only SS values
+%Delta_hat_c(:,:,3) = 1; %only SS values
 
 Lambda_hat_c = ones(T,N); %no lambda
 Lambda_hat_c(:,:,2) = exp(flip(repmat((0:T-1)',1,N),1).*repmat(mean(-dLambda,1),T,1)); %counterfactual path of lambda: only trend 
-Lambda_hat_c(:,:,3) = Lambda_hat; %lambda as in data
+%Lambda_hat_c(:,:,3) = Lambda_hat; %lambda as in data
 
 WT0 = beta.^(1:T)'; %intertemporal weights in welfare
 WT = repmat(WT0,1,N,2)./repmat(sum(repmat(WT0,1,N,2).*C_hat.^(1-sigma),1),T,1,1); 
@@ -313,7 +311,7 @@ Tau1 = ones(N,2,3);
 L = zeros(N,3); 
 C_hat_c = NaN(T,N,2);
 Cii_hat_c = NaN(T,4,N);
-for ii = 1:3
+for ii = 1:2%3
     L_lim = [0.01*min(Lambda,[],1)' 10*max(Lambda,[],1)']; %minimum and maximum values for lambda
     for i = 1:N
         if Sample(i)==1
@@ -347,7 +345,7 @@ for ii = 1:3
 end
 Tau1(Tau1==1) = NaN;
 Tau1 = Tau1*100; %convert welfare changes in percent
-L(Tau1(:,1)==1) = NaN;
+%L(Tau1(:,1)==1) = NaN;
 Tau_SPP = reshape(Tau1(:,1,:),[],3); %home country welfare across two counterfactuals
 
 
@@ -374,77 +372,77 @@ P_FH_hat(:,:,2) = ((reshape(Cii_hat(:,4,:),T,N)./C_hat(:,:,2)).^((1-theta)/theta
 P_HH_hat = Q_hat(:,:,2).*(((1-repmat(gamma(:,2)',T,1)).*P_FH_hat(:,:,2).^(1-theta)+repmat(gamma(:,2)',T,1))./(1-repmat(gamma(:,1)',T,1)+repmat(gamma(:,1)',T,1).*P_FH_hat(:,:,1).^(1-theta))).^(1/(theta-1)); %PH*/PH
 
 
-M_hat(:,:,1) = P_FH_hat(:,:,1)./P_FH_hat(:,:,2)./P_HH_hat; %LOP deviations: PF/PF*
-M_hat(:,:,2) = P_HH_hat; %LOP deviations: PH*/PH
-W_hat = P_FH_hat(:,:,2).*P_HH_hat; %PPI-RER PF*/PH
+% M_hat(:,:,1) = P_FH_hat(:,:,1)./P_FH_hat(:,:,2)./P_HH_hat; %LOP deviations: PF/PF*
+% M_hat(:,:,2) = P_HH_hat; %LOP deviations: PH*/PH
+% W_hat = P_FH_hat(:,:,2).*P_HH_hat; %PPI-RER PF*/PH
 
-MomentsP = zeros(5,3,N); 
-for i = 1:N
-    if Sample(i)==1 %require at least 10 non-missing observations per country
-        G = diff(log([P_FH_hat(:,i,1) P_FH_hat(:,i,2) P_HH_hat(:,i) 1./M_hat(:,i,1) P_FH_hat(:,i,1)./P_FH_hat(:,i,2)]));
-        MomentsP(:,1,i) = std(G,1);
-        for ii = 1:5
-            MomentsP(ii,2,i) = corr(G(:,ii),diff(log(Q_hat(:,i,2))));
-            MomentsP(ii,3,i) = corr(G(:,ii),diff(log(Psi_hat(:,i))));
-        end
-    end
-end
-MomentsP_table = mean(MomentsP,3,'omitnan'); 
+% MomentsP = zeros(5,3,N); 
+% for i = 1:N
+%     if Sample(i)==1 %require at least 10 non-missing observations per country
+%         G = diff(log([P_FH_hat(:,i,1) P_FH_hat(:,i,2) P_HH_hat(:,i) 1./M_hat(:,i,1) P_FH_hat(:,i,1)./P_FH_hat(:,i,2)]));
+%         MomentsP(:,1,i) = std(G,1);
+%         for ii = 1:5
+%             MomentsP(ii,2,i) = corr(G(:,ii),diff(log(Q_hat(:,i,2))));
+%             MomentsP(ii,3,i) = corr(G(:,ii),diff(log(Psi_hat(:,i))));
+%         end
+%     end
+% end
+% MomentsP_table = mean(MomentsP,3,'omitnan'); 
+% 
 
 
-
-%% COUNTERFACTUAL EQUILIBRIUM
-
-Psi_hat_c(:,:,1:2) = repmat(Psi_hat,1,1,2); %counterfactual psi shocks
-Psi_hat_c(:,:,3:4) = ones(T,N,2); 
-
-M_hat_c(:,:,:,[1 3]) = repmat(M_hat,1,1,1,2); %counterfactual LOP deviations
-M_hat_c(:,:,1,[2 4]) = ones(T,N,1,2); %normalize PF/PF* to constant
-M_hat_c(:,:,2,[2 4]) = ones(T,N,1,2); %set PH*/PH to constant
-
-Tau2 = NaN(N,2,4); %welfare change in permanent consumption units
-psi = NaN(N,4); %average psi
-for j = 1:4
-    W_hat_c = W_hat; %initial guess for counterfactual PPI-RER
-    CCQ_hat_c = NaN(T,N,3); %counterfactual values for C,C*,Q
-    Psi_lim = [0.1*ones(N,1) 10*ones(N,1)]; %minimum and maximum values for psi
-    Psi_lim(Sample==0,:) = NaN;
-    for i = 1:N
-        if Sample(i)==1
-            eps = 1;
-            while eps>0.1^8
-                psi(i,j) = mean(Psi_lim(i,:)); %update average psi
-                for t = 1:T
-                    par = [M_hat_c(t,i,1,j),M_hat_c(t,i,2,j),psi(i,j)*Psi_hat_c(t,i,j),YC_hat(t,i,1),YC_hat(t,i,2),gamma(i,1),gamma(i,2),alpha_c(i,1),alpha_c(i,2),sigma,theta]; %counterfactual shocks and parameters
-                    to_pl = @(x) EQM(x,par); %define function
-                    W_hat_c(t,i) = fsolve(to_pl,W_hat_c(t,i),options); %solve for counterfactual PPI-RER (relative to base-year equilibrium)
-
-                    MC(1,1) = (1-par(8))*(1-par(6)+par(6)*(par(1)*W_hat_c(t,i))^(1-theta))^(theta/(1-theta)); %MC*(C C*)=(Y Y*)
-                    MC(1,2) = par(8)*((1-par(7))*par(2)^(theta-1)*W_hat_c(t,i)^(1-theta)+par(7))^(theta/(1-theta));
-                    MC(2,1) = par(9)*((1-par(6))*(par(1)*W_hat_c(t,i))^(theta-1)+par(6))^(theta/(1-theta));
-                    MC(2,2) = (1-par(9))*(1-par(7)+par(7)*par(2)^(1-theta)*W_hat_c(t,i)^(theta-1))^(theta/(1-theta));
-
-                    cc = MC\par(4:5)'; %solve for C,C*
-                    CCQ_hat_c(t,i,1) = cc(1);
-                    CCQ_hat_c(t,i,2) = cc(2);
-                    CCQ_hat_c(t,i,3) = (cc(1)/cc(2))^sigma/par(3); %solve for Q
-                end
-                Tau2(i,:,j) = sum(WT(:,i,:).*CCQ_hat_c(:,i,1:2).^(1-sigma),1).^(1/(1-sigma))-1; %welfare gains/losses in permanent consumption units
-                if Tau2(i,2,j)>0
-                    Psi_lim(i,1) = (psi(i,j)+Psi_lim(i,1))/2; %update psi min and max
-                else
-                    Psi_lim(i,2) = (psi(i,j)+Psi_lim(i,2))/2;
-                end
-                eps = (Psi_lim(i,2)-Psi_lim(i,1))/Psi_lim(i,2);
-            end
-        end
-        i
-    end
-end
-Tau2(Tau2==1) = NaN; 
-Tau2 = Tau2*100; %convert welfare changes in percent
-Tau_EQM = reshape(Tau2(:,1,:),N,4); %welfare for Home
-
+% %% COUNTERFACTUAL EQUILIBRIUM
+% 
+% Psi_hat_c(:,:,1:2) = repmat(Psi_hat,1,1,2); %counterfactual psi shocks
+% Psi_hat_c(:,:,3:4) = ones(T,N,2); 
+% 
+% M_hat_c(:,:,:,[1 3]) = repmat(M_hat,1,1,1,2); %counterfactual LOP deviations
+% M_hat_c(:,:,1,[2 4]) = ones(T,N,1,2); %normalize PF/PF* to constant
+% M_hat_c(:,:,2,[2 4]) = ones(T,N,1,2); %set PH*/PH to constant
+% 
+% Tau2 = NaN(N,2,4); %welfare change in permanent consumption units
+% psi = NaN(N,4); %average psi
+% for j = 1:4
+%     W_hat_c = W_hat; %initial guess for counterfactual PPI-RER
+%     CCQ_hat_c = NaN(T,N,3); %counterfactual values for C,C*,Q
+%     Psi_lim = [0.1*ones(N,1) 10*ones(N,1)]; %minimum and maximum values for psi
+%     Psi_lim(Sample==0,:) = NaN;
+%     for i = 1:N
+%         if Sample(i)==1
+%             eps = 1;
+%             while eps>0.1^8
+%                 psi(i,j) = mean(Psi_lim(i,:)); %update average psi
+%                 for t = 1:T
+%                     par = [M_hat_c(t,i,1,j),M_hat_c(t,i,2,j),psi(i,j)*Psi_hat_c(t,i,j),YC_hat(t,i,1),YC_hat(t,i,2),gamma(i,1),gamma(i,2),alpha_c(i,1),alpha_c(i,2),sigma,theta]; %counterfactual shocks and parameters
+%                     to_pl = @(x) EQM(x,par); %define function
+%                     W_hat_c(t,i) = fsolve(to_pl,W_hat_c(t,i),options); %solve for counterfactual PPI-RER (relative to base-year equilibrium)
+% 
+%                     MC(1,1) = (1-par(8))*(1-par(6)+par(6)*(par(1)*W_hat_c(t,i))^(1-theta))^(theta/(1-theta)); %MC*(C C*)=(Y Y*)
+%                     MC(1,2) = par(8)*((1-par(7))*par(2)^(theta-1)*W_hat_c(t,i)^(1-theta)+par(7))^(theta/(1-theta));
+%                     MC(2,1) = par(9)*((1-par(6))*(par(1)*W_hat_c(t,i))^(theta-1)+par(6))^(theta/(1-theta));
+%                     MC(2,2) = (1-par(9))*(1-par(7)+par(7)*par(2)^(1-theta)*W_hat_c(t,i)^(theta-1))^(theta/(1-theta));
+% 
+%                     cc = MC\par(4:5)'; %solve for C,C*
+%                     CCQ_hat_c(t,i,1) = cc(1);
+%                     CCQ_hat_c(t,i,2) = cc(2);
+%                     CCQ_hat_c(t,i,3) = (cc(1)/cc(2))^sigma/par(3); %solve for Q
+%                 end
+%                 Tau2(i,:,j) = sum(WT(:,i,:).*CCQ_hat_c(:,i,1:2).^(1-sigma),1).^(1/(1-sigma))-1; %welfare gains/losses in permanent consumption units
+%                 if Tau2(i,2,j)>0
+%                     Psi_lim(i,1) = (psi(i,j)+Psi_lim(i,1))/2; %update psi min and max
+%                 else
+%                     Psi_lim(i,2) = (psi(i,j)+Psi_lim(i,2))/2;
+%                 end
+%                 eps = (Psi_lim(i,2)-Psi_lim(i,1))/Psi_lim(i,2);
+%             end
+%         end
+%         i
+%     end
+% end
+% Tau2(Tau2==1) = NaN; 
+% Tau2 = Tau2*100; %convert welfare changes in percent
+% Tau_EQM = reshape(Tau2(:,1,:),N,4); %welfare for Home
+% 
 
 
 %% EXPORT DATA
