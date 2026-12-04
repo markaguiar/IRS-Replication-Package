@@ -42,7 +42,8 @@ time = Year(per20); %years
 V_ob = V(per20,:,:); %subperiod
 ob_macro = max(max(isnan(V_ob),[],3),[],1); %countries with missing macro data over this period
 ID = ID1(ob_macro==0); %keep only balanced sample
-ID(contains(ID,{'HKG';'LUX';'SGP';'BHR';'IRL';'MYS';'SDN';'BDI'})==1) = []; %drop countries with high exports/imports to GDP
+ID(contains(ID,{'HKG';'LUX';'SGP';'BHR';'IRL';'MYS'})==1) = []; %drop countries with high exports/imports to GDP
+ID(contains(ID,{'SDN';'BDI'})==1) = []; %drop Sudan, Burundi
 id_US = find(contains(ID,'USA')==1); %US number
 N = length(ID); %number of countries (excluding RoW)
 D = V_ob(:,ismember(ID1,ID)==1,:); %WDI series for subsample
@@ -307,6 +308,9 @@ Lambda_hat_c(:,:,2) = exp(flip(repmat((0:T-1)',1,N),1).*repmat(mean(-dLambda,1),
 WT0 = beta.^(1:T)'; %intertemporal weights in welfare
 WT = repmat(WT0,1,N,2)./repmat(sum(repmat(WT0,1,N,2).*C_hat.^(1-sigma),1),T,1,1); 
 
+Gap=NaN(N,2); %this will check we satisfy the W^* constraint with equality
+L_end=NaN(N,2,2); %this will be used if the global method fails
+
 Tau1 = ones(N,2,3); 
 L = zeros(N,3); 
 C_hat_c = NaN(T,N,2);
@@ -320,9 +324,9 @@ for ii = 1:2%3
                 L(i,ii) = mean(L_lim(i,:)); %update lambda
                 for t = 1:T
                     par = [Delta_hat_c(t,i,ii),L(i,ii)*Lambda_hat_c(t,i,ii),YC_hat(t,i,1),YC_hat(t,i,2),gamma(i,1),gamma(i,2),alpha_c(i,1),alpha_c(i,2),sigma,theta]; %counterfactual shocks and parameters
-                    to_pl = @(x) FOC(x,par); %define function
-                    CH = fsolve(to_pl,Cii_hat(t,1,i),options); %solve for counterfactual C_H (relative to base-year equilibrium)
-
+                    %to_pl = @(x) FOC(x,par); %define function
+                    %CH = fsolve(to_pl,Cii_hat(t,1,i),options); %solve for counterfactual C_H (relative to base-year equilibrium)
+                    CH = best_CH(par); %solve for counterfactual C_H that maximizes Planner's objective
                     Cii_hat_c(t,1,i) = CH; %update consumption components: CH
                     Cii_hat_c(t,3,i) = (par(3)-(1-par(7))*Cii_hat_c(t,1,i))/par(7); %CH*
                     Cii_hat_c(t,4,i) = (1/Cii_hat_c(t,3,i)+(1-par(8))/par(8)*par(1)^theta/Cii_hat_c(t,1,i))^(-1)*par(1)^theta*par(4)/par(8)/Cii_hat_c(t,1,i); %CF*
@@ -339,6 +343,8 @@ for ii = 1:2%3
                 end
                 eps = (L_lim(i,2)-L_lim(i,1))/L_lim(i,2);
             end
+            L_end(i,:,ii)=L_lim(i,:); %save brackets for lagrange multiplier (used if non-convex)
+            Gap(i,ii)=Tau1(i,2,ii); %Foreign value constraint
         end
         i
     end
@@ -347,6 +353,24 @@ Tau1(Tau1==1) = NaN;
 Tau1 = Tau1*100; %convert welfare changes in percent
 %L(Tau1(:,1)==1) = NaN;
 Tau_SPP = reshape(Tau1(:,1,:),[],3); %home country welfare across two counterfactuals
+
+nonconvex=abs(Gap)>1e-7; %there is a nonconvexity at the *optimum*.  these countries fail to deliver a true optimum using Lagrangian techniques
+for ii = 1:2
+     if any(nonconvex(:,ii))
+         fprintf('Counterfactual %d: nonconvex at opt for %s\n', ii, strjoin(ID(nonconvex(:,ii)), ', '));            
+     end
+ end
+%for countries where the global Lagrangian method fails, solve the problem directly
+%use CH (Cii_hat) from data and lambda brackets (L_end) as initial guesses
+for ii = 1:2
+    for i = find(nonconvex(:,ii))'
+        [Tau_SPP(i,ii), gapD, ~,infoD] = counterfactual_local(YC_hat(:,i,1), YC_hat(:,i,2), Delta_hat_c(:,i,ii), Lambda_hat_c(:,i,ii), ...
+            gamma(i,1), gamma(i,2), alpha_c(i,1), alpha_c(i,2), sigma, theta, WT(:,i,1), WT(:,i,2), Cii_hat(:,1,i), L_end(i,:,ii));
+        if infoD.flag<=0 || abs(gapD)>1e-7
+            fprintf('  warning: failed convergence for %s\n', ID{i});
+        end
+    end
+end
 
 
 
