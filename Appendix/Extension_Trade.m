@@ -31,11 +31,6 @@ EPS(imag(EPS)~=0) = NaN;
 EPS_ind = sum((EPS>0),3).*sum((EPS<0),3)>0;
 Sample = ones(N,1); %select countries
 Sample(sum(EPS_ind,1)<T) = 0; %exclude countries w/ no solution in some periods
-% sol = sum(EPS_ind,'all')/T/N;
-% 
-% sum(Sample) %# of countries in sample
-% sum(Sample.*wty) %share of total GDP in sample
-
 
 ii = H/kk; %point where AHH=1 in base year
 dEPS_sign = sign(EPS(T0,:,ii+1)-EPS(T0,:,ii-1))'; %sign of derivative of EPS at AHH=1
@@ -56,7 +51,6 @@ for i = 1:N
 end
 
 Aii_hat = ones(T,4,N);
-%w = 0.5;
 options = optimoptions('fsolve','display','none','FunctionTolerance',0.1^15,'OptimalityTolerance',0.1^15,'StepTolerance',0.1^15);
 J = [T0+1:T T0-1:-1:1];
 for j = 1:T-1
@@ -86,37 +80,6 @@ Gamma(:,:,1) = gamma(:,:,1).*(reshape(Aii_hat(:,2,:),T,N)./A_hat(:,:,1)).^((thet
 Gamma(:,:,2) = gamma(:,:,2).*(reshape(Aii_hat(:,3,:),T,N)./A_hat(:,:,2)).^((theta-1)/theta);
 Alpha(:,:,1) = repmat(alpha(:,1)',T,1).*tau(:,:,1).*reshape(Aii_hat(:,3,:),T,N)./Y_hat(:,:,1); %implied export shares
 Alpha(:,:,2) = repmat(alpha(:,2)',T,1).*tau(:,:,2).*reshape(Aii_hat(:,2,:),T,N)./Y_hat(:,:,2);
-% Alpha_c(:,:,1) = repmat(alpha_c(:,1)',T,1).*tau(:,:,1).*reshape(Cii_hat(:,3,:),T,N)./YC_hat(:,:,1); %implied export shares for consumption
-% Alpha_c(:,:,2) = repmat(alpha_c(:,2)',T,1).*tau(:,:,2).*reshape(Cii_hat(:,2,:),T,N)./YC_hat(:,:,2);
-% TR_cor = NaN(N,4);
-% for i = 1:N
-%     if sum(EPS_ind(:,i))>10
-%         TR = cov([GAMMA(:,i,1) Gamma(:,i) ALPHA(:,i,1) Alpha(:,i)],'omitrows');
-%         TR_cor(i,1) = TR(1,2)/sqrt(TR(1,1)*TR(2,2)); %cor of gamma in levels: data vs. model
-%         TR_cor(i,2) = TR(3,4)/sqrt(TR(3,3)*TR(4,4)); %cor of alpha in levels: data vs. model
-%         TR = cov(diff([GAMMA(:,i,1) Gamma(:,i) ALPHA(:,i,1) Alpha(:,i)],1),'omitrows');
-%         TR_cor(i,3) = TR(1,2)/sqrt(TR(1,1)*TR(2,2)); %cor of gamma in diff: data vs. model
-%         TR_cor(i,4) = TR(3,4)/sqrt(TR(3,3)*TR(4,4)); %cor of alpha in diff: data vs. model
-%     end
-% end
-% TR_cor = [TR_cor; mean(TR_cor,1,'omitnan'); median(TR_cor,1,'omitnan')]; %mean and median values
-% 
-% EXtoIM = EX./IM; %exports-to-imports in the data (values)
-% EXtoIM_hat = EXtoIM./repmat(EXtoIM(T0,:),T,1); %convert into index
-% EXtoIM_hat(:,:,2) = Aii_hat(:,3,:)./Aii_hat(:,2,:); %exports-to-imports in the model (in units of absorption)
-% EXtoIM_hat(:,:,3) = Cii_hat(:,3,:)./Cii_hat(:,2,:); %exports-to-imports in the model (in units of consumption)
-% YY_hat(:,:,1) = Y_hat(:,:,1)./Y_hat(:,:,2); %Y-to-Y* ratio (unadjusted for I+G)
-% YY_hat(:,:,2) = YC_hat(:,:,1)./YC_hat(:,:,2); %Y-to-Y* ratio (adjusted for I+G)
-% Trade_corr = zeros(N,6);
-% for i = 1:N
-%     X = log([reshape(EXtoIM_hat(:,i,:),T,3) reshape(YY_hat(:,i,:),T,2)]); %EX/IM in data, for ABS, for C, Y/Y* raw and adjusted for I+G
-%     dX = diff(X,1); %take first differences
-%     dXcor = corr(dX); %correlation matrix
-%     Trade_corr(i,:) = [dXcor(1,4) dXcor(1,5) dXcor(2,4) dXcor(2,5) dXcor(3,4) dXcor(3,5)]; 
-% end
-% Trade_table = table(Trade_corr(:,1),Trade_corr(:,3),Trade_corr(:,6),'RowNames',ID,'VariableNames',{'YY,EX/IM','YY,EX/IM_abs','YY_adj,EX/IM_con'}); 
-
-
 
 %% LAGRANGE MULTIPLIERS
 G_hat = gamma(:,:,1).*gamma(:,:,2)./(1-gamma(:,:,1))./(1-gamma(:,:,2))./repmat(gamma0(:,1)',T,1)./repmat(gamma0(:,2)',T,1).*repmat(1-gamma0(:,1)',T,1).*repmat(1-gamma0(:,2)',T,1); %demand shifters in marginal utilities
@@ -136,7 +99,6 @@ for t = 1:T
     end
 end
 Eta = LM(:,:,4); %eta
-%Eta_hat = Eta./repmat(Eta(T0,:),T,1); %eta index
 Lambda = LM(:,:,1); %lambda
 Lambda_hat = Lambda./repmat(Lambda(T0,:),T,1); %lambda index 
 MRT_hat = MRT./repmat(MRT(T0,:),T,1); %planner's MRT index
@@ -159,7 +121,6 @@ dMRT = diff(log(MRT_hat),1); %log-changes in MRT
 dDelta = diff(log(Delta_hat),1); %log-changes in Delta
 dEta = diff(Eta,1); %changes in Eta
 
-%dQ_cor = corr(dQ); %correlation GDP-weighted exchange rates
 Moments = NaN(N,27); 
 for i = 1:N
     if Sample(i)==1 %require no missing observations 
@@ -216,7 +177,6 @@ for ii = 1:2
                 for t = 1:T
                     par = [tau(t,i,1)*tau(t,i,2)*Delta_hat_c(t,i,ii)/G_hat(t,i),L(i,ii)*Lambda_hat_c(t,i,ii),YC_hat(t,i,1),YC_hat(t,i,2),gamma(t,i,1),gamma(t,i,2),alpha_c(i,1),alpha_c(i,2),sigma,theta,tau(t,i,1),tau(t,i,2)]; %counterfactual shocks and parameters
                     CH = best_CH_trade(par); %solve for counterfactual C_H that maximizes Planner's objective
-
                     Cii_hat_c(t,1,i) = CH; %update consumption components: CH
                     Cii_hat_c(t,3,i) = (par(3)-(1-par(7))*Cii_hat_c(t,1,i))/par(7)/par(11); %CH*
                     Cii_hat_c(t,4,i) = (1/Cii_hat_c(t,3,i)+(1-par(8))/par(8)/par(12)*par(1)^theta/Cii_hat_c(t,1,i))^(-1)*par(1)^theta*par(4)/par(8)/par(12)/Cii_hat_c(t,1,i); %CF*

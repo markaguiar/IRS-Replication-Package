@@ -1,11 +1,12 @@
  
 clear
 close all
-%set(0,'defaultFigureVisible','on')
+set(0,'defaultFigureVisible','off')
 set(0,'defaultTextInterpreter','latex')
 set(0,'defaultAxesTickLabelInterpreter','latex');  
 set(0,'defaultLegendInterpreter','latex');
-
+%set figure size
+set(groot,'defaultFigureUnits','points','defaultFigurePosition',[100 100 640 410]);
 
 %% INPUTS
  prefix   = './Figures/'; %names of all figures
@@ -477,6 +478,7 @@ disp(SummaryTable);
 
 %% Figure 9
 figure
+set(gcf,'Position',[100 100 555 420])
 for ii = 1:9
     i = I(ii);
     subplot(3,3,ii)
